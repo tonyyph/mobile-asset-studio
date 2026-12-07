@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "platforms": [
+    "ios",
+    "android"
+  ],
+  "brief": "Tạo app icon và splash cho Vườn Nhỏ, theo giao diện hiện tại. Không sửa source app.",
+  "palette": {
+    "background": "#F5F0E5",
+    "dark": "#173C32"
+  },
+  "evidence": [
+    {
+      "kind": "observed",
+      "value": "expo.name = Vườn Nhỏ; Expo ~54.0.0",
+      "location": "app.json"
+    },
+    {
+      "kind": "observed",
+      "value": "index.js imports App.tsx, which imports src/theme.ts: cream ground, forest ink, terracotta, radius 24",
+      "location": "App.tsx:3"
+    },
+    {
+      "kind": "observed",
+      "value": "Plant care copy, system typography; no icon library, SVG runtime or shipped imagery",
+      "location": "package.json"
+    },
+    {
+      "kind": "inferred",
+      "value": "Gentle plant-care brand; no rendered screenshot. Ignore unused src/legacyTokens.ts.",
+      "confidence": "medium"
+    },
+    {
+      "kind": "requested",
+      "value": "Only app-icon and splash. Preserve current active palette; do not integrate."
+    }
+  ],
+  "direction": "A single sprout emerging from a terracotta seed. Soft, solid forest silhouette on cream, crisp vector edges, flat matte, no lighting or shadows. Leaf counters stay open at 60px. Carry-forward: unchanged sprout geometry, forest #173C32, seed #D6814E, 7% added artboard padding plus intrinsic master margins; Android adaptive artboard uses 21% added padding to match optical size. Inferred new mark: no existing logo was supplied. Reject violet/cyan legacy tokens: no import from the active entry chain.",
+  "assets": [
+    {
+      "id": "sprout-launcher",
+      "family": "app-icon",
+      "role": "home-screen identity",
+      "purpose": "Launcher icon using one sprout identity",
+      "method": "vector",
+      "master": "masters/sprout.svg",
+      "display_size": [
+        60,
+        60
+      ],
+      "padding": 0.07,
+      "exports": [
+        {
+          "profile": "expo-launcher",
+          "platform": "ios"
+        },
+        {
+          "profile": "expo-launcher",
+          "platform": "android",
+          "monochrome": true,
+          "adaptive_padding": 0.21
+        }
+      ]
+    },
+    {
+      "id": "sprout-splash",
+      "family": "splash",
+      "role": "launch transition",
+      "purpose": "Centered sprout on configured cream splash",
+      "method": "vector",
+      "master": "masters/sprout.svg",
+      "display_size": [
+        100,
+        100
+      ],
+      "padding": 0.15,
+      "exports": [
+        {
+          "profile": "expo-splash",
+          "platform": "ios",
+          "image_width": 100
+        },
+        {
+          "profile": "expo-splash",
+          "platform": "android",
+          "image_width": 100
+        }
+      ]
+    }
+  ]
+}

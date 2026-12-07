@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Vườn Nhỏ",
+    "slug": "garden-internal",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "bundleIdentifier": "dev.fixture.garden" },
+    "android": { "package": "dev.fixture.garden" }
+  }
+}

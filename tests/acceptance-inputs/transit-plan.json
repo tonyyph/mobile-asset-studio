@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "platforms": [
+    "ios"
+  ],
+  "brief": "Create only onboarding illustrations for iOS using the active transit UI. Do not integrate.",
+  "palette": {
+    "background": "#10151C",
+    "dark": "#10151C"
+  },
+  "evidence": [
+    {
+      "kind": "observed",
+      "value": "NORTH / LINE matches app.json, native Android label and iOS CFBundleDisplayName",
+      "location": "ios/TransitBoard/Info.plist:5"
+    },
+    {
+      "kind": "observed",
+      "value": "index.js → App.tsx → src/theme.ts: navy, ink #EDF4FC, signal #F8C546 and radius 4",
+      "location": "App.tsx:3"
+    },
+    {
+      "kind": "observed",
+      "value": "LIVE DEPARTURES and N4 Central Station route row; no icon library or custom font",
+      "location": "App.tsx:8"
+    },
+    {
+      "kind": "inferred",
+      "value": "Two onboarding scenes at proposed 280x210 logical pixels; no consuming onboarding screen or density assets yet. RN 1x/2x/3x is a proposed convention.",
+      "confidence": "medium"
+    },
+    {
+      "kind": "requested",
+      "value": "iOS onboarding illustrations only. No app source changes."
+    }
+  ],
+  "direction": "Orthographic rectilinear route diagrams: light ink #EDF4FC on navy #10151C with panel #1B2531. One signal-yellow #F8C546 point per scene. No gradients, no lighting, no baked copy. Shared 640x480 canvas, 40px outer margin, 12px route stroke, 10px station border, same optical weight and node sizes. The 8px panel corner at 640 approximates existing radius 4 at display size. Reject rounded cream garden styling. New scenes are inferred from departures, not observed onboarding screens.",
+  "assets": [
+    {
+      "id": "live-route",
+      "family": "illustrations",
+      "role": "onboarding scene",
+      "purpose": "Explain live departures",
+      "method": "vector",
+      "master": "masters/live-route.svg",
+      "display_size": [
+        280,
+        210
+      ],
+      "background": "opaque",
+      "padding": 0,
+      "exports": [
+        {
+          "profile": "rn-image",
+          "platform": "ios",
+          "scales": [
+            1,
+            2,
+            3
+          ],
+          "destination": "src/assets/onboarding",
+          "name": "live-route"
+        }
+      ]
+    },
+    {
+      "id": "station-map",
+      "family": "illustrations",
+      "role": "onboarding scene",
+      "purpose": "Explain station connections",
+      "method": "vector",
+      "master": "masters/station-map.svg",
+      "display_size": [
+        280,
+        210
+      ],
+      "background": "opaque",
+      "padding": 0,
+      "exports": [
+        {
+          "profile": "rn-image",
+          "platform": "ios",
+          "scales": [
+            1,
+            2,
+            3
+          ],
+          "destination": "src/assets/onboarding",
+          "name": "station-map"
+        }
+      ]
+    }
+  ]
+}
