@@ -14,6 +14,7 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
+from compose import compose, search as glyph_search
 from discovery import discover
 from graphics import capabilities, export_svg, family_sheet, launcher_sheet, load_master, preview_sheet, render, svg_geometry, verify_file
 from pack import FAMILIES, contained_file, folder_name, validate as validate_manifest
@@ -692,6 +693,11 @@ def main():
     scan = commands.add_parser('discover')
     scan.add_argument('--app-root',type=Path,required=True)
     scan.add_argument('--display-name')
+    comp = commands.add_parser('compose', help='Generate SVG masters, plan.json, QA report and preview from a spec')
+    comp.add_argument('--spec',type=Path,required=True)
+    comp.add_argument('--out',type=Path,help='Work folder for masters/plan (default: the spec folder)')
+    find = commands.add_parser('glyphs', help='Search the vendored glyph library (English or Vietnamese words)')
+    find.add_argument('--search',nargs='+',required=True)
     prep = commands.add_parser('prepare')
     prep.add_argument('--app-root',type=Path,required=True)
     prep.add_argument('--plan',type=Path,required=True)
@@ -721,6 +727,19 @@ def main():
             print(json.dumps(caps,indent=2))
         elif args.command=='discover':
             print(json.dumps(discover(args.app_root,args.display_name),ensure_ascii=False,indent=2))
+        elif args.command=='compose':
+            report = compose(args.spec,args.out)
+            for check in report['checks']:
+                print(f"{'PASS' if check['pass'] else 'FAIL'}  {check['asset']}  {check['check']}: {check['detail']}")
+            for warning in report['warnings']:
+                print(f'WARN  {warning}')
+            print(f"Masters and plan.json written next to {report['preview']}")
+            if not report['pass']:
+                parser.exit(1,'Error: compose QA failed; change the spec (glyph, weight, palette or display_size) and rerun.\n')
+            print('Compose QA PASS. View the preview image before running prepare.')
+        elif args.command=='glyphs':
+            for hit in glyph_search(args.search):
+                print(f"{hit['glyph']:<26} {hit['score']:>3}  {', '.join(hit['tags'])}")
         elif args.command=='prepare':
             prepare(args)
         elif args.command in ['build','import-master']:

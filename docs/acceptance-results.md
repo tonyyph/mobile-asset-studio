@@ -163,3 +163,34 @@ Defects found and fixed in canonical source, each rerun from a fresh install:
 7. The art brief omitted technical requirements, so an opaque master failed with "exceeds 66dp safe zone". It now lists minimum pixels and alpha requirements, and opaque masters for transparent targets fail with the cause.
 
 Visual checks actually performed with the host image viewer: launcher mask sheets, glyph contact and family sheets, badge sheets, and the imported launcher sheets. The resumed launcher master is a developer-supplied resvg raster, not image-generation output. Not performed: invocation by an independent Codex host (only its installed path ran, under Claude Code), real image generation, native builds, simulators or devices, store checks.
+
+## Deterministic composer and cold-agent evaluation (2026-12-08, Claude Code host)
+
+The skill was redesigned on the model of a template/spec skill:
+- The SKILL.md playbook has a question gate.
+- `compose` is a deterministic generator built on a vendored Lucide 1.88.0 subset of 271 glyphs (ISC) with Vietnamese aliases.
+- There are four style kits with numeric construction and a measurable quality bar.
+- QA checks stroke ≥ 1.5 px at display size, WCAG 3:1 non-text contrast and pairwise silhouette overlap ≤ 0.80.
+
+Tests: 47 unit/integration tests pass, including compose → prepare → build → review → validate on the garden fixture and byte-identical recomposition.
+
+Cold-agent runs used `claude -p` (Claude Code 2.1.337). The skill was freshly installed into rsync copies of the real Auryn app (Expo 58), excluding node_modules, Pods and .git. The agent had no other context.
+
+**Run B**, brief "Làm icon cho app này":
+- The skill loaded and the repo was probed correctly: existing launcher, splash and Kenney icon set were found, and 10 missions in 6 kinds with `path:line`.
+- No files were created.
+- One message asked 3 questions, each with a default.
+- Defect: it offered numeric labels inside badges, which the composer cannot render. SKILL.md now forbids text in assets, and there is a common-mistakes row for it.
+
+**Run A**, complete brief: 6 transparent reward badges, keep the Arcade style, pack only:
+- The agent wrote `spec.json` outside the app (keycap/squircle, 6 glyphs, each citing `src/engine/missions.ts:<line>`, palette cited to `src/theme/skins.ts`).
+- Compose QA passed 27/27. The agent raised the weight to 2.6 after viewing.
+- prepare/build/review/validate gave PASS for 18 records.
+
+Independent verification (by the evaluating session, not the agent):
+- The app source hash list was identical before and after, excluding `.claude/` and the pack.
+- All 6 pack masters are byte-identical to the composer output; no hand-drawn SVG.
+- `validate` PASS.
+- The family contact sheet was viewed: a consistent set, legible on light and Arcade navy.
+
+Not verified: the Codex host, `npx skills add` from a published GitHub repo, integration, device or simulator builds.

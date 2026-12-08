@@ -1,6 +1,18 @@
 # mobile-asset-studio
 
-A reusable skill for Codex or Claude Code working independently in an existing mobile app repository. The canonical distributable is **`skills/mobile-asset-studio/`**. The agent traces the actual app and authors a direction/plan; the production CLI renders authored or imported masters, exports platform variants, builds review sheets, validates files, and supports resumable delivery. No provider or host name is assumed.
+A reusable skill for Codex or Claude Code working independently in an existing mobile app repository. The canonical distributable is **`skills/mobile-asset-studio/`**.
+
+**The composer draws; the agent decides.** For app icons, in-app action icons and reward badges, the agent traces the real app, asks only for inputs the repo cannot answer, and fills a small `spec.json`: a style kit, palette roles cited from theme files, and one named glyph per real meaning. `studio.py compose` then generates every SVG master deterministically, from a vendored Lucide subset (ISC) placed in fixed style-kit constructions (`line`, `flat`, `keycap`, `sticker`). It also measures QA: stroke at display size, WCAG contrast and silhouette distinctness. The same spec always produces the same bytes. The production CLI then exports platform variants, builds review sheets, validates files and supports resumable delivery. Illustrations and supplied art still use the plan/import path. No provider or host name is assumed.
+
+What the agent follows: [`SKILL.md`](skills/mobile-asset-studio/SKILL.md) (step-by-step playbook), [`styles/`](skills/mobile-asset-studio/styles/README.md) (kits + measurable quality bar) and [`references/spec.md`](skills/mobile-asset-studio/references/spec.md) (spec format).
+
+### Install with the skills CLI
+
+```sh
+npx skills add <owner>/mobile-asset-studio -a claude-code   # or -a codex; repo layout is skills/<name>/SKILL.md
+```
+
+The local installer below does the same with a SHA256 receipt.
 
 ## Setup and installation
 
@@ -39,7 +51,7 @@ Ask either agent to use `mobile-asset-studio`:
 
 > Tạo app icon và splash cho app này, giữ tên Vườn Nhỏ và màu UI đang dùng. Target iOS và Android. Chưa tích hợp vào app.
 
-The agent inspects entry/import/theme/config paths and supplied images, writes a design brief and a semantic asset plan, authors editable geometry or invokes a real available image tool, then runs the [production commands and plan format](skills/mobile-asset-studio/references/production.md). Capability probes, source inspection and planned platform constraints come before artwork. Never execute arbitrary app config for a display name.
+The agent inspects entry/import/theme/config paths and supplied images, asks one batch of questions for missing required inputs, writes `spec.json`, runs `compose` until its QA passes, views the preview, and then runs `prepare`/`build`/`review`/`validate`. For illustrations it writes a plan and invokes a real available image tool. See the [production commands and plan format](skills/mobile-asset-studio/references/production.md). Capability probes, source inspection and planned platform constraints come before artwork. Never execute arbitrary app config for a display name.
 
 Exact installed commands (substitute `.claude` for `.agents` when appropriate):
 

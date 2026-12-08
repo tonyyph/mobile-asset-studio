@@ -50,7 +50,7 @@ Example single UI glyph plan (author `masters/check.svg` first; its artboard inc
 }
 ```
 
-The agent authors geometric SVG paths/shapes; there is no library of generic replacement logos. SVG masters must be standalone true geometry with fonts outlined. Embedded raster, text, script, stylesheet and external-resource SVGs are rejected rather than mislabeled as editable vector artwork. Sources are copied byte-for-byte; their SHA256 and origin are recorded. Bitmap rendering scales/places them without redrawing supplied geometry. Do not choose a different mark to bypass fidelity constraints.
+For glyphs, badges and launcher marks, masters come from `compose` (see [the spec format](spec.md)); do not hand-author them. Other vector masters (supplied logos, custom marks) must follow these rules. SVG masters must be standalone true geometry with fonts outlined. Embedded raster, text, script, stylesheet and external-resource SVGs are rejected rather than mislabeled as editable vector artwork. Sources are copied byte-for-byte; their SHA256 and origin are recorded. Bitmap rendering scales/places them without redrawing supplied geometry. Do not choose a different mark to bypass fidelity constraints.
 
 ## Commands
 
