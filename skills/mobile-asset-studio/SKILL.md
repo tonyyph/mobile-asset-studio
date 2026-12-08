@@ -50,8 +50,10 @@ If the user already said "đúng style hiện tại / keep the current style", d
    "$PY" "<SKILL_DIR>/scripts/studio.py" glyphs --search "phần thưởng hằng ngày"
    ```
 
-   Choose the glyph whose literal picture is the meaning (`trophy` for score, `zap` for combo). If the app already ships an icon for that meaning, reuse the app's icon instead of composing one.
-4. Write `spec.json` in a work folder outside the app, following [the spec format](references/spec.md).
+   Choose the glyph whose literal picture is the meaning (`trophy` for score, `zap` for combo). **App icons first:** if the app ships icons (SVG or PNG) for the set's meanings, use `glyph_svg`/`glyph_png` with those files for every item, and the brand SVG as the launcher glyph (`glyph_mode: "original"`). Never mix app icons and Lucide in one set.
+4. If the app has several themes or skins the assets appear on, declare `themes` with each skin's cited colors so every skin gets its own set.
+5. Set `consumer` to the file that will display the images.
+6. Write `spec.json` in a **new, uniquely named** work folder outside the app (`WORK=$(mktemp -d "${TMPDIR:-/tmp}/mobile-assets-XXXXXX")`), following [the spec format](references/spec.md). Never reuse a work folder you did not create in this session.
 
 ## Step 3: Compose until QA passes, then look
 
@@ -100,6 +102,11 @@ Run `integrate` only when the user asked for integration in Step 1. Rules for th
 | Made separate ios and android `rn-image` exports for one bundle image | One export with platform `shared` |
 | Asked all five Step 1 questions when the repo answered three | Ask only the missing ones, with defaults |
 | Composed before the user answered Step 1 | Stop, ask, wait |
+| Mixed app icons and Lucide glyphs in one set | Use app icons for all items, or put missing meanings in their own Lucide set |
+| Brand launcher looks small | Use the brand SVG as `glyph_svg` with `glyph_mode: "original"`; compose trims its built-in margins |
+| One badge set for a multi-skin app | Declare `themes`, one per skin, with that skin's cited colors |
+| Launcher = rounded plate inside the tile | Use `line` on a full-bleed ground; plates only when the plate is the brand mark |
+| Wrote extra notes/files into the pack | Never write into the pack yourself; compose saves the spec there, and hand-off text goes in your reply |
 | Promised numbers or words inside a badge | Assets carry no text; the UI renders the label beside the badge |
 
 ## Hand-off (in this order)

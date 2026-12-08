@@ -79,6 +79,39 @@ class LibraryTests(unittest.TestCase):
             compose.resolve_sets(bad)
 
 
+class DiscoveryAndProfileTests(unittest.TestCase):
+    def test_nested_non_workspace_package_is_skipped(self):
+        from discovery import discover
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            shutil.copytree(ROOT / 'fixtures/expo-garden', root / 'app')
+            (root / 'app/web/landing').mkdir(parents=True)
+            (root / 'app/web/landing/package.json').write_text('{"name": "landing"}')
+            (root / 'app/web/landing/theme.css').write_text('body{}')
+            facts = discover(root / 'app')
+            self.assertEqual(facts['skipped_packages'], ['web/landing'])
+            self.assertFalse(any(f.startswith('web/') for f in facts['files']))
+
+    def test_expo_58_launcher_needs_no_extra_evidence(self):
+        from discovery import discover
+        from targets import expand
+        with tempfile.TemporaryDirectory() as temp:
+            app = Path(temp) / 'app'
+            shutil.copytree(ROOT / 'fixtures/expo-garden', app)
+            package = json.loads((app / 'package.json').read_text())
+            package['dependencies']['expo'] = '~58.0.0'
+            (app / 'package.json').write_text(json.dumps(package))
+            plan = {'palette': {'background': '#FFFFFF'}, 'platforms': ['ios'], 'assets': [
+                {'id': 'icon', 'family': 'app-icon', 'purpose': 'x', 'display_size': [60, 60],
+                 'exports': [{'profile': 'expo-launcher', 'platform': 'ios'}]}]}
+            targets, _ = expand(plan, discover(app))
+            self.assertIn('sdk-58', targets[0]['requirement'])
+            package['dependencies']['expo'] = '~59.0.0'
+            (app / 'package.json').write_text(json.dumps(package))
+            with self.assertRaisesRegex(ValueError, 'compatibility_evidence'):
+                expand(plan, discover(app))
+
+
 @unittest.skipUnless(HAS_GRAPHICS, 'Install scripts/requirements.txt for composer rendering tests')
 class ComposeTests(unittest.TestCase):
     def setUp(self):
@@ -144,6 +177,91 @@ class ComposeTests(unittest.TestCase):
                  '--notes', 'Test-only attestation; no visual inspection claimed')
         self.assertIn('PASS: 8 records', self.cli('validate', '--pack', pack).stdout)
         self.assertTrue((pack / 'exports/rewards/streak/shared/streak@2x.png').is_file())
+
+    def app_icons(self):
+        from PIL import Image, ImageDraw
+        icons = self.work / 'icons'
+        icons.mkdir()
+        star = Image.new('RGBA', (128, 128), (0, 0, 0, 0))
+        ImageDraw.Draw(star).polygon([(64, 8), (80, 48), (120, 50), (88, 76), (100, 118), (64, 94), (28, 118), (40, 76),
+                                      (8, 50), (48, 48)], fill=(255, 255, 255, 255))
+        star.save(icons / 'star.png')
+        ring = Image.new('RGBA', (128, 128), (0, 0, 0, 0))
+        ImageDraw.Draw(ring).ellipse((14, 14, 114, 114), outline=(255, 255, 255, 255), width=18)
+        ring.save(icons / 'ring.png')
+        # Brand mark with a large built-in safe margin, two brand colors.
+        (icons / 'brand.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">'
+                                         '<rect x="350" y="350" width="200" height="200" rx="40" fill="#7CF3D0"/>'
+                                         '<rect x="450" y="450" width="200" height="200" rx="40" fill="#9A5CFF"/></svg>')
+        (icons / 'leaf.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+                                        '<path d="M4 20C4 9 10 4 20 4c0 10-5 16-16 16z" fill="#123456"/></svg>')
+        return icons
+
+    def test_app_icons_themes_and_brand_launcher(self):
+        icons = self.app_icons()
+        spec = copy.deepcopy(SPEC)
+        spec['themes'] = {'day': {}, 'night': {'background': '#0E1A16', 'dark': '#050A08', 'plate': '#F5F0E5'}}
+        spec['sets'] = [
+            {'family': 'rewards', 'kind': 'badge', 'display_size': [48, 48], 'themes': ['day', 'night'],
+             'consumer': 'src/screens/Rewards.tsx',
+             'exports': [{'profile': 'rn-image', 'platform': 'shared', 'scales': [1, 2, 3], 'destination': 'assets/rewards'}],
+             'items': [{'id': 'star', 'glyph_png': 'icons/star.png', 'role': 'Favourite', 'purpose': 'x'},
+                       {'id': 'ring', 'glyph_png': 'icons/ring.png', 'role': 'Cycle', 'purpose': 'x'},
+                       {'id': 'leaf', 'glyph_svg': 'icons/leaf.svg', 'role': 'Plant', 'purpose': 'x'}]},
+            {'family': 'app-icon', 'kind': 'launcher', 'style': 'line', 'display_size': [60, 60],
+             'palette': {'ground': '#173C32'},
+             'exports': [{'profile': 'expo-launcher', 'platform': 'ios'},
+                         {'profile': 'expo-launcher', 'platform': 'android'},
+                         {'profile': 'expo-splash', 'platform': 'ios', 'image_width': 120}],
+             'items': [{'id': 'launcher', 'glyph_svg': 'icons/brand.svg', 'glyph_mode': 'original',
+                        'role': 'Brand mark', 'purpose': 'Launcher'}]}]
+        spec['platforms'] = ['ios', 'android', 'shared']
+        result = self.cli('compose', '--spec', self.write(spec))
+        masters = sorted(p.name for p in (self.work / 'masters').iterdir())
+        self.assertEqual(masters, ['launcher.svg', 'leaf-day.svg', 'leaf-night.svg', 'ring-day.png', 'ring-night.png',
+                                   'star-day.png', 'star-night.png'])
+        # Tint mode recolours the app SVG; original mode keeps brand colours.
+        self.assertNotIn('#123456', (self.work / 'masters/leaf-day.svg').read_text())
+        self.assertIn('#9A5CFF', (self.work / 'masters/launcher.svg').read_text())
+        # The brand margin (350..650 of 1000) is trimmed away.
+        import re
+        inner = re.findall(r'viewBox="([^"]+)"', (self.work / 'masters/launcher.svg').read_text())[1]
+        for got, want in zip(map(float, inner.split()), (350, 350, 300, 300)):
+            self.assertAlmostEqual(got, want, delta=2)
+        self.assertIn('no measurable stroke', result.stdout)
+        plan = json.loads((self.work / 'plan.json').read_text())
+        self.assertEqual({a['id']: a['method'] for a in plan['assets']}['star-day'], 'supplied')
+        self.assertNotIn('third_party', plan)  # no Lucide glyph used
+        pack = Path(self.cli('prepare', '--app-root', self.app, '--plan', self.work / 'plan.json').stdout.strip())
+        self.cli('build', '--pack', pack)
+        self.cli('review', '--pack', pack, '--asset', 'all', '--reviewer', 'synthetic test reviewer',
+                 '--notes', 'Test-only attestation; no visual inspection claimed')
+        self.cli('validate', '--pack', pack)
+        guide = (pack / 'INTEGRATION.md').read_text()
+        self.assertIn("From `src/screens/Rewards.tsx`: `<Image source={require('../../assets/rewards/star-night.png')}", guide)
+        self.assertIn('expo-splash-screen', guide)
+        proposal = json.loads((pack / 'handoff/expo-config-proposal.json').read_text())['expo']
+        # Regression: the launcher's own ground, not the app surface colour, backs the adaptive icon and splash.
+        self.assertEqual(proposal['android']['adaptiveIcon']['backgroundColor'], '#173C32')
+        self.assertEqual(proposal['plugins'][0][1]['ios']['backgroundColor'], '#173C32')
+
+    def test_mixed_glyph_sources_are_refused(self):
+        self.app_icons()
+        spec = copy.deepcopy(SPEC)
+        spec['sets'][1]['items'].append({'id': 'star', 'glyph_png': 'icons/star.png', 'role': 'Fav', 'purpose': 'x'})
+        with self.assertRaisesRegex(ValueError, 'mixes Lucide stroke glyphs with app icons'):
+            compose.resolve_sets(spec, self.work)
+
+    def test_confusable_pair_fails_and_licence_reaches_pack(self):
+        spec = copy.deepcopy(SPEC)
+        spec['sets'][0]['items'] = [{'id': 'day', 'glyph': 'calendar', 'role': 'Day', 'purpose': 'x'},
+                                    {'id': 'done', 'glyph': 'calendar-check', 'role': 'Done', 'purpose': 'x'}]
+        result = self.cli('compose', '--spec', self.write(spec), ok=False)
+        self.assertIn('FAIL  day+done  distinct-silhouette', result.stdout)
+        self.cli('compose', '--spec', self.write(SPEC))
+        pack = Path(self.cli('prepare', '--app-root', self.app, '--plan', self.work / 'plan.json').stdout.strip())
+        self.assertIn('ISC', (pack / 'licenses/LICENSE.lucide').read_text())
+        self.assertIn('licenses/LICENSE.lucide', (pack / 'design-brief.md').read_text())
 
     def test_refuses_to_compose_into_a_pack(self):
         (self.work / '.studio-state.json').write_text('{}')

@@ -178,6 +178,9 @@ def validate_plan(plan, facts):
         refs = asset.get('references', [])
         if not isinstance(refs, list) or any(not isinstance(r, str) or not r for r in refs):
             raise ValueError('references must be a list of supplied file paths relative to the plan')
+    for item in plan.get('third_party', []):
+        if not isinstance(item, dict) or not all(isinstance(item.get(k), str) and item[k] for k in ['name','license','file']):
+            raise ValueError('third_party entries need name, license and file (license text path relative to the plan)')
     targets, metadata = expand(plan, facts)
     asset_lookup = {a['id']:a for a in plan['assets']}
     for index,item in enumerate(metadata):
@@ -228,6 +231,9 @@ def write_brief(plan, facts):
     if refs:
         text += '\n## Supplied references (copied into this pack)\n\n'
         text += ''.join(f"- {a['id']}: `sources/{a['family']}/{a['id']}/references/{folder_name(Path(r).name)}` (supplied as `{r}`)\n" for a,r in refs)
+    if plan.get('third_party'):
+        text += '\n## Third-party sources (license texts copied into licenses/)\n\n'
+        text += ''.join(f"- {t['name']} — {t['license']}: `licenses/{folder_name(Path(t['file']).name)}`\n" for t in plan['third_party'])
     return text + '\n## Review\n\nNo rendered app/device capture was available during source discovery. Pixel checks and visual review are recorded separately in pixel-checks.json and review-log.json.\n'
 
 
@@ -262,9 +268,23 @@ def prepare(args):
                 source = Path(asset['master']).expanduser()
                 if not source.is_absolute():
                     source = plan_path.parent / source
-                import_source(stage,state,asset,source.resolve(),'agent-authored vector' if asset['method']=='vector' else 'supplied master',generated)
+                import_source(stage,state,asset,source.resolve(),asset.get('provenance') or ('agent-authored vector' if asset['method']=='vector' else 'supplied master'),generated)
             for ref in asset.get('references', []):
                 import_reference(stage,state,asset,plan_path.parent,ref,generated)
+        if plan.get('spec'):
+            source = (plan_path.parent / plan['spec']).resolve()
+            if not source.is_file():
+                raise ValueError(f"plan.spec not found next to the plan: {plan['spec']}")
+            shutil.copyfile(source,owned_path(stage,'sources/spec.json'))
+            generated.add('sources/spec.json')
+        for item in plan.get('third_party', []):
+            source = Path(item['file']).expanduser()
+            source = (source if source.is_absolute() else plan_path.parent / source).resolve()
+            if not source.is_file():
+                raise ValueError(f"third_party license file not found: {item['file']}")
+            rel = f"licenses/{folder_name(source.name)}"
+            shutil.copyfile(source,owned_path(stage,rel))
+            generated.add(rel)
         for t, record in zip(targets,manifest['assets']):
             record['source_master'] = state['masters'].get(t['asset_id'])
         for item in metadata:
@@ -474,6 +494,7 @@ def set_nested(obj, keys, value):
 
 def generate_handoff(root,state,manifest,plan,facts,generated):
     complete = {r['id'] for r in manifest['assets'] if r['status']=='complete'}
+    ground = {a['id']:a.get('background_color',plan['palette']['background']) for a in plan['assets']}
     mappings,config = [],{}
     splash_options = {}
     for t in state['targets']:
@@ -483,11 +504,11 @@ def generate_handoff(root,state,manifest,plan,facts,generated):
         if t.get('config_key'):
             if t['config_key'].startswith('splash.'):
                 splash_options[t['platform']] = {'image':'./'+t['destination'],'imageWidth':t['image_width'],
-                                                  'backgroundColor':plan['palette']['background'],'resizeMode':'contain'}
+                                                  'backgroundColor':ground[t['asset_id']],'resizeMode':'contain'}
             else:
                 set_nested(config,t['config_key'].split('.'),'./'+t['destination'])
                 if t.get('adaptive'):
-                    set_nested(config,['android','adaptiveIcon','backgroundColor'],plan['palette']['background'])
+                    set_nested(config,['android','adaptiveIcon','backgroundColor'],ground[t['asset_id']])
     if splash_options:
         config['plugins'] = [['expo-splash-screen',splash_options]]
     for metadata in state['metadata']:
@@ -520,8 +541,18 @@ def generate_handoff(root,state,manifest,plan,facts,generated):
     text += '## Usage and verification\n\n'
     for a in plan['assets']:
         first = next((t for t in state['targets'] if t['asset_id']==a['id'] and t['profile']=='rn-image' and t.get('density')==1),None)
+        consumer = None
         if first:
+            spec_index = int(first['id'][len(a['id'])+1:].split('-')[1])
+            consumer = a['exports'][spec_index].get('consumer')
+        if first and consumer:
+            rel = os.path.relpath(first['destination'], str(Path(consumer).parent) or '.')
+            rel = rel if rel.startswith('.') else './' + rel
+            text += f"From `{consumer}`: `<Image source={{require('{rel}')}} style={{{{width: {a['display_size'][0]}, height: {a['display_size'][1]}}}}} />`. Metro selects @2x/@3x variants automatically.\n\n"
+        elif first:
             text += f"From a component at the app root: `<Image source={{require('./{first['destination']}')}} style={{{{width: {a['display_size'][0]}, height: {a['display_size'][1]}}}}} />`. Adjust the relative require path to the actual consuming component. Metro selects @2x/@3x variants automatically.\n\n"
+    if plan.get('third_party'):
+        text += 'Third-party licenses that must ship with these assets are in `licenses/` (' + ', '.join(f"{t['name']} {t['license']}" for t in plan['third_party']) + '). Keep the notice in the app repository, e.g. next to the copied assets or in the app\'s acknowledgements.\n\n'
     text += 'For native exports, copy only the mapped resource/catalog files, retaining Contents.json and XML metadata. Confirm selected target membership and application icon/roundIcon references; an Xcode/Gradle build is still required. SVG exports need the existing SvgXml/component or transformer path, never a plain Image require unless the project config supports it.\n\n'
     text += 'Run local pack checks:\n\n```sh\n'+shlex.join([state['python'],state['script'],'validate','--pack',state['output']])+'\n```\n\n'
     text += 'Inspect `previews/` at 1x: alpha fringes, optical size, small-size meaning, masks and sibling consistency. Then record actual visual review:\n\n```sh\n'

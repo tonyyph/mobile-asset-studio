@@ -45,8 +45,17 @@ Save it as `spec.json` in a work folder **outside** the app source tree, or next
 | `sets[].display_size` | Square logical size where it is shown, read from the consuming component. Launchers: the size is only used for previews; the profiles own export sizes. |
 | `sets[].exports` | Export profiles exactly as in [production tooling](production.md), applied to every item in the set. For `rn-image`, the file name defaults to the item id. Launcher profiles (`expo-launcher`, `ios-appicon`, `android-launcher`) need the evidence those profiles demand. |
 | `sets[].padding` | Launchers only: override the kit's tile padding (0–0.49). |
-| `items[].glyph` | A name from the vendored library. Find one with `studio.py glyphs --search <English or Vietnamese words>`. |
+| `items[].glyph` | A name from the vendored Lucide library. Find one with `studio.py glyphs --search <English or Vietnamese words>`. |
+| `items[].glyph_svg` | Instead of `glyph`: one of the app's own SVG icons or its brand mark (path relative to the spec). Its viewBox is trimmed to the drawn content. `glyph_mode`: `tint` (default; recolor to the `glyph` role) or `original` (keep brand colors; contrast is checked using the SVG's own hex colors). |
+| `items[].glyph_png` | Instead of `glyph`: one of the app's own transparent PNG icons (≥ 96 px; use the largest density). It is tinted with the `glyph` role and gives a 1024 px PNG master. Badges and launchers only; plain UI icons should reuse the app PNG directly. |
+| `sets[].consumer` | File that will `require` these images (e.g. `src/components/missions.tsx`). INTEGRATION.md then prints the exact relative path. |
+| `themes` + `sets[].themes` | `themes` maps names to palette overrides (e.g. one per app skin, including that skin's `background`/`dark`). A set listing `themes: ["arcade","sunset"]` is built once per theme, with ids `<id>-<theme>`. |
+| `sets[].allow_mixed_glyphs` | Leave unset. Compose refuses a set that mixes Lucide strokes with app icons, because they never look like one family. |
 | `items[].evidence` | `path:line` where that meaning exists in the app. It becomes observed evidence and is validated by `prepare`. |
+
+## Third-party glyphs
+
+When any Lucide glyph is used, compose copies `LICENSE.lucide` next to the plan and lists it in `plan.third_party`. `prepare` copies it into the pack's `licenses/`, and the brief and INTEGRATION.md tell the user to keep the notice. The app's own icons carry the app's existing license.
 
 ## Revising after `prepare`
 
@@ -54,4 +63,4 @@ Save it as `spec.json` in a work folder **outside** the app source tree, or next
 
 ## Kinds the composer does not build
 
-Illustrations, mascots, photographic or painterly art, splash scenes and supplied logos still go through `plan.json` directly (`method` `supplied` or `image-generation`; see [production tooling](production.md)). You may merge composer output and such assets into one plan before `prepare`.
+A simple splash (the launcher mark centered on a color) is composed: add an `expo-splash` export to the launcher set, or make a second launcher set with the splash export and its own `ground`. Illustrations, mascots, photographic or painterly art, splash scenes and raster logos still go through `plan.json` directly (`method` `supplied` or `image-generation`; see [production tooling](production.md)). You may merge composer output and such assets into one plan before `prepare`.

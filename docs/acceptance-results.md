@@ -194,3 +194,41 @@ Independent verification (by the evaluating session, not the agent):
 - The family contact sheet was viewed: a consistent set, legible on light and Arcade navy.
 
 Not verified: the Codex host, `npx skills add` from a published GitHub repo, integration, device or simulator builds.
+
+## Completion round (2026-12-08)
+
+Added:
+- App SVG/PNG glyphs and brand SVG launchers, with viewBox trimmed to content.
+- Per-skin `themes`.
+- Refusal of mixed glyph constructions.
+- Similarity thresholds calibrated on 18 confusable and 10 distinct Lucide pairs: fail > 0.60, warn > 0.45. Filled icons are compared by contour.
+- A warning for "icon in an icon" launchers.
+- Third-party licenses copied into the pack's `licenses/`.
+- The spec stored in the pack as `sources/spec.json`.
+- Consumer-relative `require` paths.
+- Discovery skips undeclared nested packages.
+- Expo SDKs 54–58 verified against versioned sources.
+- Launcher ground used for the adaptive icon and splash background (bug fixed).
+- Family sheet labels no longer overlap.
+- Unique work folders.
+- CI workflow.
+
+Tests: 52 pass.
+
+`npx skills add tonyyph/mobile-asset-studio -a claude-code -y` installed commit 100dd50 with all folders.
+
+Cold-agent matrix (fresh installs, no other context). The app source was unchanged in every run (hash lists):
+
+| Run | Host | Brief | Result |
+|---|---|---|---|
+| Auryn vague | Claude | "Làm icon cho app này" | Asked 4 questions with defaults; nothing created |
+| Transit actions | Claude | Icons for home-screen actions | Found no tappable actions; refused to invent; asked |
+| Auryn themes (partial) | Claude | Badges per skin, prefer app icons | Correctly asked: Kenney covers 3/6 meanings and mixing is refused |
+| Garden ×2 | Claude | App icon + splash | Both delivered; launcher masters byte-identical across the two runs. Found the adaptive ground bug (fixed) |
+| Garden | Codex | Same | Found the skill unprompted; delivered via compose; used a plate-in-tile launcher (rule + warning added) |
+| Garden (after fixes) | Codex | Same | Line launcher on cream; no extra files in pack; 5/5 validate |
+| Auryn themes (complete) | Claude | 6 kinds × 3 skins, Lucide, gold | 18 badges, 54 exports, validate PASS; found family-sheet label overlap (fixed) |
+
+Visual checks by the evaluating session: the garden launcher masks (Codex) and the Auryn 18-badge family sheet regenerated with the fix.
+
+Not verified: device or simulator builds, store submission, integration into a real app.

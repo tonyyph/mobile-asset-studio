@@ -6,7 +6,7 @@ These rules apply to every kit. An asset that fails any of them is **not done**.
 
 - **[eye]** One glyph = one meaning. Each item maps to one real thing in the app (an action, mission kind, category or screen), cited with `path:line` in the item's `evidence`. Do not invent meanings to fill a requested count. Report the real count and ask.
 - **[auto]** No glyph repeats inside a set.
-- **[auto]** Glyph silhouettes are distinct at display size: pairwise overlap ≤ 0.80.
+- **[auto]** Glyph silhouettes are distinct at display size: pairwise overlap ≤ 0.60 fails above, and 0.45–0.60 warns. Calibrated on 18 known-confusable Lucide pairs (0.44–0.95, e.g. calendar vs calendar-check, lock vs lock-open) against 10 distinct pairs (max 0.40). Filled app icons are compared by contour.
 - **[eye]** At 1x display size, a person who has not seen the brief can name each meaning. If you would need the label to tell two items apart, change the glyph (`studio.py glyphs --search …`). Don't add detail.
 
 ## 2. Small-size survival
@@ -22,7 +22,7 @@ These rules apply to every kit. An asset that fails any of them is **not done**.
 
 ## 4. Set consistency
 
-- One kit, one shape, one glyph weight and one light direction per set. **[auto]**: the composer enforces this per set.
+- One kit, one shape, one glyph weight, one glyph construction (all Lucide strokes or all app icons) and one light direction per set. **[auto]**: the composer enforces this per set.
 - **[eye]** In the preview row, the items look like they come from one shelf. No item looks heavier or emptier than the others. If one does, swap its glyph for a denser or lighter one. Do not change the weight for a single item.
 
 ## 5. Platform output

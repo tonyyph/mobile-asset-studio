@@ -10,13 +10,30 @@ EXCLUDE = {'.git', '.agents', '.claude', '.codex', 'node_modules', 'Pods', 'vend
            'build', 'dist', '.expo', 'DerivedData', '.gradle', '.venv', '__pycache__'}
 
 
-def files(root):
+def workspace_globs(root):
+    workspaces = read_json(root / 'package.json').get('workspaces', [])
+    if isinstance(workspaces, dict):
+        workspaces = workspaces.get('packages', [])
+    return [w.rstrip('/') for w in workspaces if isinstance(w, str)]
+
+
+def files(root, skipped=None, nested=True):
+    """Walk the app. With nested=False, separate packages below the root (own package.json, not a declared
+    workspace) are skipped and recorded in `skipped`: e.g. a web landing page living inside a game repo."""
+    globs = workspace_globs(root)
     for current, dirs, names in os.walk(root, followlinks=False):
         base = Path(current)
         if base != root and ('manifest.json' in names and
                 ('design-brief.md' in names or 'asset-plan.json' in names)):
             dirs[:] = []
             continue
+        if not nested and base != root and 'package.json' in names:
+            rel = base.relative_to(root).as_posix()
+            if not any(Path(rel).match(g) or rel == g for g in globs):
+                if skipped is not None:
+                    skipped.append(rel)
+                dirs[:] = []
+                continue
         dirs[:] = [d for d in dirs if d not in EXCLUDE and not d.endswith('_mobile_assets')
                    and not (base / d).is_symlink()]
         for name in names:
@@ -45,7 +62,8 @@ def discover(root, display_name=None):
                     candidates.append(str(p.parent.relative_to(root)))
         if candidates:
             raise ValueError('Which app target should be used: ' + ', '.join(candidates) + '? Pass its app root.')
-    inventory = sorted(str(p.relative_to(root)) for p in files(root))
+    skipped = []
+    inventory = sorted(str(p.relative_to(root)) for p in files(root, skipped, nested=False))
     config = read_json(root / 'app.json')
     expo = config.get('expo', {})
     dynamic = [p for p in ['app.config.js', 'app.config.ts', 'app.config.mjs'] if (root / p).is_file()]
@@ -104,7 +122,7 @@ def discover(root, display_name=None):
     return {'app_root': str(root), 'stack': stack, 'display_name': name, 'name_candidates': all_names,
             'identity_evidence': evidence, 'dynamic_config': dynamic, 'dependencies': dependencies,
             'native_directories': [p for p in ['ios', 'android'] if (root / p).is_dir()],
-            'config': expo, 'native_build_settings': builds, 'files': inventory,
+            'config': expo, 'native_build_settings': builds, 'files': inventory, 'skipped_packages': skipped,
             'asset_conventions': {'existing': assets, 'density_scales': scales,
                                   'density_basis': 'existing names' if assets else 'proposed RN default; agent must confirm',
                                   'svg_component': 'react-native-svg' in dependencies,

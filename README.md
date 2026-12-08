@@ -2,14 +2,14 @@
 
 A reusable skill for Codex or Claude Code working independently in an existing mobile app repository. The canonical distributable is **`skills/mobile-asset-studio/`**.
 
-**The composer draws; the agent decides.** For app icons, in-app action icons and reward badges, the agent traces the real app, asks only for inputs the repo cannot answer, and fills a small `spec.json`: a style kit, palette roles cited from theme files, and one named glyph per real meaning. `studio.py compose` then generates every SVG master deterministically, from a vendored Lucide subset (ISC) placed in fixed style-kit constructions (`line`, `flat`, `keycap`, `sticker`). It also measures QA: stroke at display size, WCAG contrast and silhouette distinctness. The same spec always produces the same bytes. The production CLI then exports platform variants, builds review sheets, validates files and supports resumable delivery. Illustrations and supplied art still use the plan/import path. No provider or host name is assumed.
+**The composer draws; the agent decides.** For app icons, in-app action icons and reward badges, the agent traces the real app, asks only for inputs the repo cannot answer, and fills a small `spec.json`: a style kit, palette roles cited from theme files, and one named glyph per real meaning. `studio.py compose` then generates every SVG master deterministically, from a vendored Lucide subset (ISC) placed in fixed style-kit constructions (`line`, `flat`, `keycap`, `sticker`). It also measures QA: stroke at display size, WCAG contrast and silhouette distinctness. The same spec always produces the same bytes. Glyphs can also be the app's own SVG/PNG icons or its brand SVG (margins trimmed, colors kept or tinted). One spec can declare per-skin `themes`. Third-party license texts travel into the pack's `licenses/`, and INTEGRATION.md prints `require` paths relative to the consuming file. The production CLI then exports platform variants, builds review sheets, validates files and supports resumable delivery. Illustrations and supplied art still use the plan/import path. No provider or host name is assumed.
 
 What the agent follows: [`SKILL.md`](skills/mobile-asset-studio/SKILL.md) (step-by-step playbook), [`styles/`](skills/mobile-asset-studio/styles/README.md) (kits + measurable quality bar) and [`references/spec.md`](skills/mobile-asset-studio/references/spec.md) (spec format).
 
 ### Install with the skills CLI
 
 ```sh
-npx skills add <owner>/mobile-asset-studio -a claude-code   # or -a codex; repo layout is skills/<name>/SKILL.md
+npx skills add tonyyph/mobile-asset-studio -a claude-code   # or -a codex; repo layout is skills/<name>/SKILL.md
 ```
 
 The local installer below does the same with a SHA256 receipt.

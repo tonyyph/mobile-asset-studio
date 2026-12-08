@@ -19,7 +19,7 @@ Brief: "Tạo app icon và splash cho Vườn Nhỏ, theo giao diện hiện t�
 - Launcher: solid forest-ink `#173C32` sprout on a cream `#F5F0E5` ground. Rounded terminals echo radius 24. A small terracotta `#D6814E` seed is the only accent. Flat, no gloss, ≈ 18% margin, centered by visual mass, so the stem sits slightly low.
 - Terracotta on cream is only ≈ 2.6:1 contrast, so the seed must never carry recognition. The ink silhouette alone has to read at 48 px.
 - Splash: the same sprout mark, simplified (seed merged into the silhouette), centered on `#F5F0E5`, with no wordmark.
-- Method: hand-drawn vector geometry. Grayscale reading: **dark rounded mark on a light ground.**
+- Method: composer, `line` launcher with the Lucide `sprout` glyph, `glyph` #173C32 on `ground` #F5F0E5 (the seed accent is dropped: no accent may carry recognition). Splash keeps the same master. Grayscale reading: **dark rounded mark on a light ground.**
 
 **Wrong for this app:** a dark tile with neon violet/cyan and sharp corners (from the unused `src/legacyTokens.ts`). Equally wrong: borrowing the transit app's yellow-on-navy signal look.
 

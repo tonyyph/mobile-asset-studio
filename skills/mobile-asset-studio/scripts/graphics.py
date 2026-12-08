@@ -273,19 +273,26 @@ def preview_sheet(root, rows, dark, ground):
 
 
 def family_sheet(rows, dark):
+    """Siblings side by side at display size on light and dark; cells fit their labels, max 6 per line."""
     Image, _, _, ImageDraw, ImageOps = pillow()
-    width = max(t['display_size'][0] for t,_ in rows)+32
-    height = max(t['display_size'][1] for t,_ in rows)+52
-    sheet = Image.new('RGB',(width*len(rows),height*2),'#E2E5E8')
+    measure = ImageDraw.Draw(Image.new('RGB', (1, 1)))
+    label = max(measure.textlength(t['asset_id']) for t, _ in rows)
+    width = int(max(max(t['display_size'][0] for t, _ in rows) + 32, label + 16))
+    height = max(t['display_size'][1] for t, _ in rows) + 52
+    per_line = min(len(rows), 6)
+    lines = -(-len(rows) // per_line)
+    sheet = Image.new('RGB', (width * per_line, height * 2 * lines), '#E2E5E8')
     draw = ImageDraw.Draw(sheet)
-    for col,(target,path) in enumerate(rows):
-        image = load_master(path,(target['width'],target['height']))
-        image = fit(image,tuple(target['display_size']))
-        for row,bg in enumerate(['#FFFFFF',dark]):
-            tile = Image.new('RGBA',(width-12,height-28),bg)
-            tile.alpha_composite(image,((tile.width-image.width)//2,(tile.height-image.height)//2))
-            sheet.paste(tile.convert('RGB'),(col*width+6,row*height+24))
-            draw.text((col*width+6,row*height+6),target['asset_id'],fill='#111111')
+    for index, (target, path) in enumerate(rows):
+        col, line = index % per_line, index // per_line
+        image = load_master(path, (target['width'], target['height']))
+        image = fit(image, tuple(target['display_size']))
+        for row, bg in enumerate(['#FFFFFF', dark]):
+            top = (line * 2 + row) * height
+            tile = Image.new('RGBA', (width - 12, height - 28), bg)
+            tile.alpha_composite(image, ((tile.width - image.width) // 2, (tile.height - image.height) // 2))
+            sheet.paste(tile.convert('RGB'), (col * width + 6, top + 24))
+            draw.text((col * width + 6, top + 6), target['asset_id'], fill='#111111')
     return sheet
 
 

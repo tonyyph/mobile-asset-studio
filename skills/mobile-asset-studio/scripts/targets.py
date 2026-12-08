@@ -3,10 +3,13 @@ import copy
 from pathlib import PurePosixPath
 import re
 
+VERIFIED_EXPO_SDKS = (54, 55, 56, 57, 58)
 DENSITIES = {'mdpi':1, 'hdpi':1.5, 'xhdpi':2, 'xxhdpi':3, 'xxxhdpi':4}
 DOCS = {
  'expo54': 'https://github.com/expo/expo/blob/sdk-54/packages/@expo/config-types/src/ExpoConfig.ts',
  'splash54': 'https://github.com/expo/expo/blob/sdk-54/packages/expo-splash-screen/plugin/src/withSplashScreen.ts',
+ # Launcher keys (icon, adaptiveIcon.foregroundImage/monochromeImage/backgroundColor) and splash plugin props
+ # (image, imageWidth, backgroundColor, resizeMode, ios/android blocks) checked in each versioned source on 2026-12-08.
  'android': 'https://developer.android.com/develop/ui/views/launch/icon_design_adaptive',
  'ios': 'https://developer.apple.com/documentation/xcode/configuring-your-app-icon',
  'rn': 'https://reactnative.dev/docs/0.81/images',
@@ -54,29 +57,35 @@ def expand(plan, facts):
                     raise ValueError('Expo profile requires an Expo target')
                 match = re.search(r'\d+', facts['dependencies'].get('expo', ''))
                 sdk = int(match[0]) if match else None
-                if sdk != 54 and not spec.get('compatibility_evidence'):
-                    raise ValueError('Expo version is not SDK 54; provide compatibility_evidence after checking its official docs')
+                if sdk not in VERIFIED_EXPO_SDKS and not spec.get('compatibility_evidence'):
+                    raise ValueError(f'Expo SDK {sdk} is not in the verified set {VERIFIED_EXPO_SDKS}; provide '
+                                     'compatibility_evidence after checking its versioned config types and splash plugin')
+                config_doc = f'https://github.com/expo/expo/blob/sdk-{sdk}/packages/@expo/config-types/src/ExpoConfig.ts' \
+                    if sdk in VERIFIED_EXPO_SDKS else spec['compatibility_evidence']
+                splash_file = 'types.ts' if sdk in VERIFIED_EXPO_SDKS and sdk >= 56 else 'withSplashScreen.ts'
+                splash_doc = (f'https://github.com/expo/expo/blob/sdk-{sdk}/packages/expo-splash-screen/plugin/src/{splash_file}'
+                              if sdk in VERIFIED_EXPO_SDKS else config_doc)
                 if facts['stack'] == 'expo-native' and not spec.get('native_sync_evidence'):
                     raise ValueError('Expo has checked-in native directories; choose native profiles or document native_sync_evidence for config synchronization')
                 if profile == 'expo-launcher':
                     if platform == 'ios':
                         add('icon',(1024,1024),'icon.png','opaque',background,asset.get('padding',0.15),
-                            launcher=True, config_key='ios.icon', requirement=DOCS['expo54'])
+                            launcher=True, config_key='ios.icon', requirement=config_doc)
                     elif platform == 'android':
                         add('legacy',(1024,1024),'icon.png','opaque',background,asset.get('padding',0.15),
-                            launcher=True, config_key='android.icon', requirement=DOCS['expo54'])
+                            launcher=True, config_key='android.icon', requirement=config_doc)
                         add('foreground',(1024,1024),'foreground.png',padding=spec.get('adaptive_padding',0.27),
                             adaptive=True, config_key='android.adaptiveIcon.foregroundImage', requirement=DOCS['android'])
                         if spec.get('monochrome'):
                             add('monochrome',(1024,1024),'monochrome.png',padding=spec.get('adaptive_padding',0.27),
-                                adaptive=True, monochrome=True, config_key='android.adaptiveIcon.monochromeImage', requirement=DOCS['expo54'])
+                                adaptive=True, monochrome=True, config_key='android.adaptiveIcon.monochromeImage', requirement=config_doc)
                     else:
                         raise ValueError('Expo launcher adapter supports ios/android only')
                 elif profile == 'expo-splash':
                     size = spec.get('size', [512,512])
                     add('splash',size,'splash.png',padding=asset.get('padding',0.15),splash=True,
                         config_key=f'splash.{platform}', image_width=spec.get('image_width',100),
-                        requirement=DOCS['splash54'])
+                        requirement=splash_doc)
                 else:
                     raise ValueError(f'unknown Expo profile: {profile}')
             elif profile == 'rn-image':

@@ -1,6 +1,6 @@
 # Production tooling
 
-The agent traces architecture and active UI and writes the direction. Scripts collect static facts, copy authored masters, rasterize, expand explicit export profiles, check pixels, stage changes and assemble handoff files. They do not infer a brand from token frequency. Read the visual guidance before authoring a plan.
+The agent traces architecture and active UI and fills the spec; `compose` generates masters for glyphs, badges and launchers. Scripts collect static facts, copy masters, rasterize, expand explicit export profiles, check pixels, stage changes and assemble handoff files. They do not infer a brand from token frequency. Read the visual guidance before authoring a plan.
 
 ## Setup and capability detection
 
@@ -28,7 +28,7 @@ Plan version 1 fields:
 - `palette`: RGB hex `background` and `dark`; `direction`: motif, construction, palette roles, material, lighting, margins, optical weight, invariants, fidelity constraints and any departure from current styling.
 - `assets`: semantic records with unique kebab-case `id`, requested `family`, semantic `role`, `purpose`, `display_size: [width,height]` in logical pixels, `method` vector/supplied/image-generation, `master` path or null, and `exports` profiles. Missing masters require a ready-to-run `art_brief`. Optional `background` opaque/transparent/mixed, `background_color`, fractional artboard `padding` (<0.5), and `references`: supplied logos/silhouettes/screenshots (paths relative to the plan). References are copied with hashes into `sources/<family>/<id>/references/` and listed in the design brief and any art brief, so a pack reopened without chat history still carries the identity it must preserve.
 
-Example single UI glyph plan (author `masters/check.svg` first; its artboard includes its own safe margin):
+This is the plan shape `compose` writes. Hand-write a plan only for illustrations or supplied art; for a UI glyph like the one below, write a spec instead:
 
 ```json
 {
